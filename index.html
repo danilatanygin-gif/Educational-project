@@ -290,45 +290,37 @@
           aria-roledescription="карусель"
           aria-label="Категории"
         >
-          <ul class="carousel__list" id="categories-list">
-            <li class="carousel__item">
-              <a class="category-card" href="jackets.html">
-                <img
-                  class="category-card__image"
-                  src="assets/images/carousel/Jackets.jpg"
-                  width="274"
-                  height="450"
-                  alt=""
-                />
-                <span class="category-card__name">Куртки</span>
-              </a>
-            </li>
-            <li class="carousel__item">
-              <a class="category-card" href="coats.html">
-                <img
-                  class="category-card__image"
-                  src="assets/images/carousel/Coats.jpg"
-                  width="274"
-                  height="450"
-                  alt=""
-                />
-                <span class="category-card__name">Пальто</span>
-              </a>
-            </li>
-            <li class="carousel__item">
-              <a class="category-card" href="fur-coats.html">
-                <img
-                  class="category-card__image"
-                  src="assets/images/carousel/Fur-coats.jpg"
-                  width="274"
-                  height="450"
-                  alt=""
-                />
-                <span class="category-card__name">Шубы</span>
-              </a>
-            </li>
-            <li class="carousel__item">
-              <a class="category-card" href="parks.html">
+          <ul
+            class="carousel__list"
+            id="categories-list"
+            data-categories-list
+          ></ul>
+
+          <div class="categories__state">
+            <p
+              class="categories__status"
+              role="status"
+              data-categories-status
+            ></p>
+            <button
+              class="button button--outline"
+              type="button"
+              data-categories-retry
+              hidden
+            >
+              Повторить
+            </button>
+          </div>
+          <noscript>
+            <p class="categories__status">
+              Категории загружаются с помощью JavaScript. Включите его в
+              браузере.
+            </p>
+          </noscript>
+
+          <template id="category-card-template">
+            <li class="category-card">
+              <a class="category-card" href="">
                 <img
                   class="category-card__image"
                   src="assets/images/carousel/Parks.jpg"
@@ -336,10 +328,10 @@
                   height="450"
                   alt=""
                 />
-                <span class="category-card__name">Парки</span>
+                <span class="category-card__name"></span>
               </a>
             </li>
-          </ul>
+          </template>
 
           <button
             class="carousel__button carousel__button--next"
