@@ -1,6 +1,7 @@
 .mailing {
   --mailing-font: clamp(0.875rem, 0.823rem + 0.25vw, 1rem);
-  --mailing-gap: clamp(0.938rem, 0.807rem + 0.62vw, 1.25rem);
+  --mailing-gap: 10px;
+  --mailing-error: #b5533c;
   display: flex;
   align-items: center;
   flex-direction: column;
@@ -15,7 +16,7 @@
 }
 
 .mailing__form {
-  height: auto;
+  width: 100%;
   max-width: 600px;
   display: flex;
   align-items: center;
@@ -23,15 +24,41 @@
   gap: var(--mailing-gap);
 }
 
-.mailing__input {
-  height: clamp(2.5rem, 2.24rem + 1.24vw, 3.125rem);
+.mailing__field {
   width: 100%;
+}
+
+.mailing__label,
+.mailing__legend {
+  display: block;
+  padding: 0;
+  margin-bottom: 6px;
   text-align: center;
-  color: #25252580;
+  color: var(--color-dark, #252525);
   font-weight: var(--font-weight-light, 300);
   font-size: var(--mailing-font);
+}
+
+.mailing__input {
+  width: 100%;
+  height: clamp(2.5rem, 2.24rem + 1.24vw, 3.125rem);
   margin: 0;
-  padding: 0;
+  padding: 0 12px;
+  border: 1px solid var(--color-dark, #252525);
+  background-color: var(--color-light, #ffffff);
+  text-align: center;
+  color: var(--color-dark, #252525);
+  font-weight: var(--font-weight-light, 300);
+  font-size: var(--mailing-font);
+  transition: border-color var(--transition-fast, 0.2s);
+}
+
+.mailing__input::placeholder {
+  color: #25252580;
+}
+
+.mailing__input:hover {
+  border-color: var(--color-brown, #e0bea2);
 }
 
 .mailing__input:focus-visible {
@@ -39,25 +66,111 @@
   outline-offset: 2px;
 }
 
-.mailing__submit {
-  height: clamp(2.5rem, 2.24rem + 1.24vw, 3.125rem);
-  width: 100%;
-  text-align: center;
-  color: var(--color-light, #ffffff);
-  font-weight: var(--font-weight-light, 300);
-  font-size: var(--mailing-font);
-  text-transform: uppercase;
-  background-color: var(--color-brown, #e0bea2);
-  border: none;
+.mailing__input[aria-invalid="true"] {
+  border-color: var(--mailing-error);
+}
+
+.mailing__input[type="date"] {
+  display: flex;
+  justify-content: center;
+}
+
+.mailing__input[type="date"]::-webkit-datetime-edit {
+  flex: 0 0 auto;
   padding: 0;
 }
 
+.mailing__input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 12px;
+}
+
+.mailing__error {
+  min-height: 1em;
+  margin: 4px 0 0;
+  text-align: center;
+  color: var(--mailing-error);
+  font-weight: var(--font-weight-light, 300);
+  font-size: clamp(0.75rem, 0.698rem + 0.25vw, 0.875rem);
+}
+
+.mailing__fieldset {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 24px;
+}
+
+.mailing__fieldset .mailing__legend,
+.mailing__fieldset .mailing__error {
+  width: 100%;
+}
+
+.mailing__fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--color-dark, #252525);
+  font-weight: var(--font-weight-light, 300);
+  font-size: var(--mailing-font);
+}
+
+.mailing__fieldset input[type="radio"] {
+  accent-color: var(--color-dark, #252525);
+}
+
+.mailing__submit {
+  width: 100%;
+  height: clamp(2.5rem, 2.24rem + 1.24vw, 3.125rem);
+  padding: 0;
+  border: none;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-light, #ffffff);
+  font-weight: var(--font-weight-light, 300);
+  font-size: var(--mailing-font);
+  background-color: var(--color-brown, #e0bea2);
+  cursor: pointer;
+  transition: background-color var(--transition-fast, 0.2s);
+}
+
+.mailing__submit:hover,
+.mailing__submit:focus-visible {
+  background-color: var(--color-dark, #252525);
+}
+
+.mailing__submit:disabled {
+  opacity: 0.5;
+  background-color: var(--color-brown, #e0bea2);
+  cursor: default;
+}
+
 .mailing__policy {
+  margin: 0;
+  padding: 0;
   text-align: center;
   overflow-wrap: anywhere;
   color: var(--color-dark, #252525);
   font-weight: var(--font-weight-extra-light, 200);
   font-size: var(--mailing-font);
+}
+
+.mailing__link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mailing__message {
+  width: 100%;
   margin: 0;
-  padding: 0;
+  text-align: center;
+  color: var(--color-dark, #252525);
+  font-weight: var(--font-weight-light, 300);
+  font-size: var(--mailing-font);
 }
