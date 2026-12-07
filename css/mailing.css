@@ -47,7 +47,7 @@
   font-weight: var(--font-weight-light, 300);
   font-size: var(--mailing-font);
   text-transform: uppercase;
-  background-color: var(--color-brown, #E0BEA2);
+  background-color: var(--color-brown, #e0bea2);
   border: none;
   padding: 0;
 }
