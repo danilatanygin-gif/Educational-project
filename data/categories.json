@@ -1,0 +1,26 @@
+[
+  {
+    "id": "jacket",
+    "title": "Куртки",
+    "img":"assets/images/carousel/Jackets.jpg",
+    "url":"jackets.html"
+  },
+  {
+    "id": "coat",
+    "title": "Пальто",
+    "img":"assets/images/carousel/Coats.jpg",
+    "url":"coats.html"
+  },
+  {
+    "id": "furcoats",
+    "title": "Шубы",
+    "img":"assets/images/carousel/Fur-coats.jpg",
+    "url":"fur-coats.html"
+  },
+  {
+    "id": "park",
+    "title": "Парки",
+    "img":"assets/images/carousel/Parks.jpg",
+    "url":"parks.html"
+  }
+]
