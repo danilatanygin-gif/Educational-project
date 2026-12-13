@@ -1,4 +1,5 @@
 const header = document.querySelector(".site-header__inner");
+
 const handleBurger = () => {
   const burgerBtn = document.querySelector(".burger");
   if (!burgerBtn || !header) return;
@@ -42,6 +43,8 @@ const handleScrollTop = () => {
 };
 
 const CATEGORIES_URL = "./api/categories.php";
+const SUBSCRIBE_URL = "./api/subscribe.php";
+
 const fetchCategories = async () => {
   const response = await fetch(CATEGORIES_URL);
   if (!response.ok) {
@@ -99,148 +102,135 @@ if (categoriesList && categoriesStatus && categoriesRetry && categoryTemplate) {
       }
     }
   });
+
   loadCategories();
 }
 
-const form = document.querySelector(".mailing__form");
-const result = document.querySelector(".mailing__message");
+document.addEventListener("DOMContentLoaded", () => {
+  handleBurger();
+  handleHeaderScroll();
+  handleScrollTop();
 
-if (form && result) {
-  const controls = [...form.querySelectorAll("input")];
-  let submitted = false;
-  let isSubmitting = false;
+  const form = document.querySelector(".mailing__form");
+  if (!form) return;
 
-  const customRules = {
-    birth(input) {
-      if (!input.value) return "";
-      const date = new Date(input.value);
-      const minAge = new Date();
-      minAge.setFullYear(minAge.getFullYear() - 14);
-      if (date > new Date()) return "Дата не может быть в будущем";
-      if (date > minAge) return "Подписка доступна с 14 лет";
-      return "";
-    },
-  };
+  const fields = ["name", "email", "birth", "interest"];
+  const messageEl = document.querySelector(".mailing__message");
+  const previewEl = document.querySelector(".mailing__preview");
 
-  const getMessage = (input) => {
-    const v = input.validity;
-    if (v.valueMissing)
-      return input.type === "radio" ? "Выберите вариант" : "Заполните поле";
-    if (v.typeMismatch) return "Введите корректный e-mail";
-    if (v.tooShort) return `Минимум ${input.minLength} символа`;
-    if (v.patternMismatch) return "Допустимы только буквы";
-    return input.validationMessage;
-  };
+  const getInput = (fieldName) => form.querySelector(`[name="${fieldName}"]`);
 
-  const validate = (input) => {
-    input.setCustomValidity(customRules[input.name]?.(input) ?? "");
-    const message = input.validity.valid ? "" : getMessage(input);
-    const error = document.getElementById(`${input.name}-error`);
-    if (error) error.textContent = message;
+  const serverRejected = new Set();
 
-    controls
-      .filter((c) => c.name === input.name)
-      .forEach((c) => {
-        if (message) c.setAttribute("aria-invalid", "true");
-        else c.removeAttribute("aria-invalid");
+  const setError = (fieldName, message) => {
+    const errorEl = document.getElementById(`${fieldName}-error`);
+    if (errorEl) errorEl.textContent = message;
+
+    if (fieldName === "interest") {
+      form.querySelectorAll('input[name="interest"]').forEach((r) => {
+        r.setAttribute("aria-invalid", "true");
       });
-    return !message;
+    } else {
+      const input = getInput(fieldName);
+      if (input) input.setAttribute("aria-invalid", "true");
+    }
   };
 
-  const clearServerErrors = () => {
-    controls.forEach((c) => {
-      const error = document.getElementById(`${c.name}-error`);
-      if (error) error.textContent = "";
-      c.removeAttribute("aria-invalid");
+  const clearError = (fieldName) => {
+    const errorEl = document.getElementById(`${fieldName}-error`);
+    if (errorEl) errorEl.textContent = "";
+
+    if (fieldName === "interest") {
+      form.querySelectorAll('input[name="interest"]').forEach((r) => {
+        r.removeAttribute("aria-invalid");
+      });
+    } else {
+      const input = getInput(fieldName);
+      if (input) input.removeAttribute("aria-invalid");
+    }
+  };
+
+  const clearAllErrors = () => {
+    fields.forEach(clearError);
+    if (messageEl) messageEl.textContent = "";
+  };
+
+  fields.forEach((fieldName) => {
+    const inputs = form.querySelectorAll(`[name="${fieldName}"]`);
+    inputs.forEach((input) => {
+      const handler = () => {
+        serverRejected.delete(fieldName);
+        clearError(fieldName);
+      };
+      input.addEventListener("input", handler);
+      input.addEventListener("change", handler);
     });
-  };
+  });
 
-  const onFieldEvent = (e) => {
-    if (submitted && e.target.name) {
-      validate(e.target);
-      const error = document.getElementById(`${e.target.name}-error`);
-      if (error) error.textContent = "";
-    }
-  };
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearAllErrors();
+    serverRejected.clear();
 
-  form.addEventListener("input", onFieldEvent);
-  form.addEventListener("change", onFieldEvent);
-  form.addEventListener("focusout", onFieldEvent);
-
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (isSubmitting) return;
-
-    submitted = true;
-    clearServerErrors();
-
-    const invalid = controls.filter((c) => !validate(c));
-    if (invalid.length) {
-      result.textContent = "";
-      invalid[0].focus();
-      return;
-    }
-
-    const raw = Object.fromEntries(new FormData(form));
+    const interestInput = form.querySelector('input[name="interest"]:checked');
     const data = {
-      name: raw.name.trim(),
-      email: raw.email.trim().toLowerCase(),
-      birth: raw.birth,
-      interest: raw.interest,
+      name: form.querySelector('[name="name"]').value,
+      email: form.querySelector('[name="email"]').value,
+      birth: form.querySelector('[name="birth"]').value,
+      interest: interestInput ? interestInput.value : null,
     };
-
-    const submitBtn = form.querySelector(".mailing__submit");
-    const preview = form.querySelector(".mailing__preview");
-
-    isSubmitting = true;
-    submitBtn.disabled = true;
-    result.textContent = "Отправка...";
 
     try {
       const response = await fetch("./api/subscribe.php", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      const result = await response.json();
 
-      const responseData = await response.json();
-
-      if (response.status === 201) {
-        result.textContent = "Вы подписаны. Спасибо!";
-        form.reset();
-        submitted = false;
-        if (preview) preview.hidden = true;
-      } else if (response.status === 422 && responseData.errors) {
-        result.textContent = "Пожалуйста, исправьте ошибки в форме.";
-        for (const [field, message] of Object.entries(responseData.errors)) {
-          const errorEl = document.getElementById(`${field}-error`);
-          if (errorEl) errorEl.textContent = message;
-
-          const inputEl = form.querySelector(`[name="${field}"]`);
-          if (inputEl) inputEl.setAttribute("aria-invalid", "true");
+      if (response.status === 422 && result.errors) {
+        for (const [field, message] of Object.entries(result.errors)) {
+          setError(field, message);
+          serverRejected.add(field);
         }
-        const firstErrorField = Object.keys(responseData.errors)[0];
-        const firstInput = form.querySelector(`[name="${firstErrorField}"]`);
-        if (firstInput) firstInput.focus();
-      } else {
-        result.textContent =
-          responseData.error ||
-          "Произошла ошибка на сервере. Попробуйте позже.";
+        const firstErrorField = fields.find((f) => result.errors[f]);
+        if (firstErrorField) {
+          (firstErrorField === "interest"
+            ? form.querySelector('input[name="interest"]')
+            : getInput(firstErrorField)
+          )?.focus();
+        }
+        return;
+      }
+
+      if (!response.ok) {
+        if (messageEl) {
+          messageEl.textContent =
+            result.error || "Произошла ошибка при отправке. Попробуйте позже.";
+          messageEl.style.color = "#d32f2f";
+        }
+        return;
+      }
+
+      form.reset();
+      clearAllErrors();
+      serverRejected.clear();
+
+      if (messageEl) {
+        messageEl.textContent = "Вы успешно подписались на рассылку!";
+        messageEl.style.color = "#2e7d32";
+      }
+      if (previewEl) {
+        previewEl.textContent = JSON.stringify(result, null, 2);
+        previewEl.hidden = false;
       }
     } catch (error) {
-      console.error("Network error:", error);
-      result.textContent =
-        "Ошибка сети. Проверьте подключение. Ваши данные не потеряны.";
-    } finally {
-      isSubmitting = false;
-      submitBtn.disabled = false;
+      if (messageEl) {
+        messageEl.textContent =
+          "Ошибка сети. Проверьте подключение к интернету.";
+        messageEl.style.color = "#d32f2f";
+      }
+      console.error("Form submission error:", error);
     }
   });
-}
-
-handleBurger();
-handleHeaderScroll();
-handleScrollTop();
+});
