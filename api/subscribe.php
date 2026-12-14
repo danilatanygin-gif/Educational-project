@@ -1,4 +1,3 @@
-
 <?php
 require __DIR__ . '/../server/db.php';
 
@@ -64,17 +63,18 @@ try {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $birth)) {
             $errors['birth'] = 'Неверный формат даты, ожидается ГГГГ-ММ-ДД';
         } else {
-            $date = DateTime::createFromFormat('Y-m-d', $birth);
+            $date = DateTime::createFromFormat('!Y-m-d', $birth);
             if (!$date || $date->format('Y-m-d') !== $birth) {
                 $errors['birth'] = 'Некорректная дата';
             } else {
-                $today  = new DateTime('today');
-                $minAge = (new DateTime('today'))->modify('-14 years');
-
+                $today = new DateTime('today');
                 if ($date > $today) {
                     $errors['birth'] = 'Дата не может быть в будущем';
-                } elseif ($date > $minAge) {
-                    $errors['birth'] = 'Подписка доступна с 14 лет';
+                } else {
+                    $minAge = (new DateTime('today'))->modify('-14 years');
+                    if ($date > $minAge) {
+                        $errors['birth'] = 'Подписка доступна с 14 лет';
+                    }
                 }
             }
         }

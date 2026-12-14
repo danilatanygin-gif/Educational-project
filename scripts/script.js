@@ -119,17 +119,66 @@ document.addEventListener("DOMContentLoaded", () => {
   const previewEl = document.querySelector(".mailing__preview");
 
   const getInput = (fieldName) => form.querySelector(`[name="${fieldName}"]`);
-
   const serverRejected = new Set();
+
+  const getMessage = (input) => {
+    const v = input.validity;
+    if (v.valueMissing)
+      return input.type === "radio" ? "Выберите вариант" : "Заполните поле";
+    if (v.typeMismatch) return "Введите корректный e-mail";
+    if (v.tooShort) return `Минимум ${input.minLength} символа`;
+    if (v.patternMismatch)
+      return "Допустимы только буквы, пробелы, дефис и апостроф";
+    return input.validationMessage || "Некорректное значение";
+  };
+
+  const validateField = (input) => {
+    if (input.name === "birth" && input.value) {
+      const date = new Date(input.value);
+      const today = new Date();
+      const minAge = new Date();
+      minAge.setFullYear(today.getFullYear() - 14);
+
+      today.setHours(0, 0, 0, 0);
+      date.setHours(0, 0, 0, 0);
+      minAge.setHours(0, 0, 0, 0);
+
+      if (date > today) {
+        input.setCustomValidity("Дата не может быть в будущем");
+      } else if (date > minAge) {
+        input.setCustomValidity("Подписка доступна с 14 лет");
+      } else {
+        input.setCustomValidity("");
+      }
+    } else {
+      input.setCustomValidity("");
+    }
+
+    const message = input.validity.valid ? "" : getMessage(input);
+    const fieldName = input.name;
+    const errorEl = document.getElementById(`${fieldName}-error`);
+
+    if (errorEl) errorEl.textContent = message;
+
+    if (fieldName === "interest") {
+      form.querySelectorAll('input[name="interest"]').forEach((r) => {
+        r.setAttribute("aria-invalid", message ? "true" : "false");
+      });
+    } else {
+      input.setAttribute("aria-invalid", message ? "true" : "false");
+    }
+
+    return !message;
+  };
 
   const setError = (fieldName, message) => {
     const errorEl = document.getElementById(`${fieldName}-error`);
     if (errorEl) errorEl.textContent = message;
 
     if (fieldName === "interest") {
-      form.querySelectorAll('input[name="interest"]').forEach((r) => {
-        r.setAttribute("aria-invalid", "true");
-      });
+      form
+        .querySelectorAll('input[name="interest"]')
+        .forEach((r) => r.setAttribute("aria-invalid", "true"));
     } else {
       const input = getInput(fieldName);
       if (input) input.setAttribute("aria-invalid", "true");
@@ -141,9 +190,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (errorEl) errorEl.textContent = "";
 
     if (fieldName === "interest") {
-      form.querySelectorAll('input[name="interest"]').forEach((r) => {
-        r.removeAttribute("aria-invalid");
-      });
+      form
+        .querySelectorAll('input[name="interest"]')
+        .forEach((r) => r.removeAttribute("aria-invalid"));
     } else {
       const input = getInput(fieldName);
       if (input) input.removeAttribute("aria-invalid");
@@ -159,8 +208,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const inputs = form.querySelectorAll(`[name="${fieldName}"]`);
     inputs.forEach((input) => {
       const handler = () => {
-        serverRejected.delete(fieldName);
-        clearError(fieldName);
+        if (serverRejected.has(fieldName)) {
+          validateField(input);
+          if (input.validity.valid) {
+            serverRejected.delete(fieldName);
+            clearError(fieldName);
+          }
+        } else {
+          validateField(input);
+        }
       };
       input.addEventListener("input", handler);
       input.addEventListener("change", handler);
@@ -169,13 +225,35 @@ document.addEventListener("DOMContentLoaded", () => {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+
+    if (previewEl) previewEl.hidden = true;
+
     clearAllErrors();
     serverRejected.clear();
 
+    const inputsToValidate = form.querySelectorAll("input, select, textarea");
+    let isValid = true;
+    let firstInvalid = null;
+
+    inputsToValidate.forEach((input) => {
+      if (!validateField(input)) {
+        isValid = false;
+        if (!firstInvalid) firstInvalid = input;
+      }
+    });
+
+    if (!isValid) {
+      if (firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    const submitBtn = form.querySelector(".mailing__submit");
+    if (submitBtn) submitBtn.disabled = true;
+
     const interestInput = form.querySelector('input[name="interest"]:checked');
     const data = {
-      name: form.querySelector('[name="name"]').value,
-      email: form.querySelector('[name="email"]').value,
+      name: form.querySelector('[name="name"]').value.trim(),
+      email: form.querySelector('[name="email"]').value.trim().toLowerCase(),
       birth: form.querySelector('[name="birth"]').value,
       interest: interestInput ? interestInput.value : null,
     };
@@ -186,7 +264,12 @@ document.addEventListener("DOMContentLoaded", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      const result = await response.json();
+
+      const contentType = response.headers.get("content-type");
+      let result = {};
+      if (contentType && contentType.includes("application/json")) {
+        result = await response.json();
+      }
 
       if (response.status === 422 && result.errors) {
         for (const [field, message] of Object.entries(result.errors)) {
@@ -231,6 +314,8 @@ document.addEventListener("DOMContentLoaded", () => {
         messageEl.style.color = "#d32f2f";
       }
       console.error("Form submission error:", error);
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 });
