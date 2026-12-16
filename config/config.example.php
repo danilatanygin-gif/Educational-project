@@ -8,6 +8,6 @@ return [
         'password' => '',
     ],
     'app' => [
-        'cookie_secure' => false,
+        'cookie_secure' => true,
     ],
 ];

@@ -10,7 +10,8 @@ require_csrf($input);
 $emailRaw = $input['email'] ?? null;
 $password = $input['password'] ?? null;
 
-if (!is_string($emailRaw) || !is_string($password) || $emailRaw === '' || $password === '') {
+if (!is_string($emailRaw) || !is_string($password) || trim($emailRaw) === '' || $password === '') {
+    unset($_SESSION['user']);
     json_response(['error' => 'Неверный e-mail или пароль'], 401);
 }
 
@@ -23,7 +24,12 @@ try {
     $stmt->execute(['email' => $email]);
     $user = $stmt->fetch();
 
-    if (!$user || !password_verify($password, $user['password_hash'])) {
+    $hash = is_array($user) && isset($user['password_hash']) && is_string($user['password_hash'])
+        ? $user['password_hash']
+        : '';
+
+    if (!$user || $hash === '' || !password_verify($password, $hash)) {
+        unset($_SESSION['user']);
         json_response(['error' => 'Неверный e-mail или пароль'], 401);
     }
 

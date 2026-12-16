@@ -10,6 +10,7 @@ require_csrf($input);
 $nameRaw = $input['name'] ?? null;
 $emailRaw = $input['email'] ?? null;
 $password = $input['password'] ?? null;
+$passwordConfirm = $input['password_confirm'] ?? null;
 $errors = [];
 
 if (!is_string($nameRaw)) {
@@ -33,10 +34,16 @@ if (!is_string($emailRaw)) {
     }
 }
 
-if (!is_string($password)) {
+if (!is_string($password) || $password === '') {
     $errors['password'] = 'Введите пароль';
 } elseif (mb_strlen($password, 'UTF-8') < 12 || strlen($password) > 72) {
     $errors['password'] = 'Пароль должен содержать не менее 12 символов и не более 72 байт';
+}
+
+if (!is_string($passwordConfirm) || $passwordConfirm === '') {
+    $errors['password_confirm'] = 'Повторите пароль';
+} elseif (is_string($password) && $password !== $passwordConfirm) {
+    $errors['password_confirm'] = 'Пароли не совпадают';
 }
 
 if ($errors) {
