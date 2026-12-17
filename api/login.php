@@ -10,8 +10,9 @@ require_csrf($input);
 $emailRaw = $input['email'] ?? null;
 $password = $input['password'] ?? null;
 
-if (!is_string($emailRaw) || !is_string($password) || trim($emailRaw) === '' || $password === '') {
-    unset($_SESSION['user']);
+unset($_SESSION['user']);
+
+if (!is_string($emailRaw) || trim($emailRaw) === '' || !valid_password($password)) {
     json_response(['error' => 'Неверный e-mail или пароль'], 401);
 }
 
@@ -24,16 +25,14 @@ try {
     $stmt->execute(['email' => $email]);
     $user = $stmt->fetch();
 
-    $hash = is_array($user) && isset($user['password_hash']) && is_string($user['password_hash'])
-        ? $user['password_hash']
-        : '';
-
-    if (!$user || $hash === '' || !password_verify($password, $hash)) {
-        unset($_SESSION['user']);
+    $hash = $user['password_hash'] ?? null;
+    if (!is_string($hash) || $hash === '' || !password_verify($password, $hash)) {
         json_response(['error' => 'Неверный e-mail или пароль'], 401);
     }
 
-    session_regenerate_id(true);
+    if (!session_regenerate_id(true)) {
+        json_response(['error' => 'Ошибка сервера при входе'], 500);
+    }
 
     $_SESSION['user'] = [
         'id' => (int) $user['id'],
@@ -47,5 +46,6 @@ try {
         'csrf_token' => rotate_csrf_token(),
     ]);
 } catch (Throwable $e) {
+    unset($_SESSION['user']);
     json_response(['error' => 'Ошибка сервера при входе'], 500);
 }

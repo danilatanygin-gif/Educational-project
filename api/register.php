@@ -36,7 +36,9 @@ if (!is_string($emailRaw)) {
 
 if (!is_string($password) || $password === '') {
     $errors['password'] = 'Введите пароль';
-} elseif (mb_strlen($password, 'UTF-8') < 12 || strlen($password) > 72) {
+} elseif (str_contains($password, "\0")) {
+    $errors['password'] = 'Пароль не должен содержать нулевой символ';
+} elseif (!valid_password($password)) {
     $errors['password'] = 'Пароль должен содержать не менее 12 символов и не более 72 байт';
 }
 

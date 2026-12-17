@@ -70,7 +70,6 @@
   document.querySelectorAll("[data-auth-form]").forEach((form) => {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-
       const button = form.querySelector('button[type="submit"]');
       const message = form.querySelector("[data-form-message]");
       const type = form.dataset.authForm;
@@ -80,14 +79,17 @@
 
       showErrors(form, {});
       if (message) message.textContent = "";
-
-      const session = await refresh();
-
-      if (!session) return;
-
       if (button) button.disabled = true;
 
       try {
+        await initialSession;
+        const session = await refresh();
+        if (!session || !session.csrfToken) {
+          if (message)
+            message.textContent = "Не удалось получить сессию. Попробуйте ещё раз.";
+          return;
+        }
+
         const response = await fetch(endpoint, {
           method: "POST",
           credentials: "same-origin",
@@ -98,7 +100,6 @@
           },
           body: JSON.stringify(data),
         });
-
         const result = await response.json();
 
         if (response.status === 422 && result.errors) {
@@ -107,6 +108,10 @@
         }
 
         if (!response.ok) {
+          if (type === "login" && response.status === 401) {
+            state.user = null;
+            render();
+          }
           if (message)
             message.textContent = result.error || "Не удалось выполнить запрос";
           return;
@@ -116,7 +121,6 @@
         state.csrfToken = result.csrf_token;
         form.reset();
         render();
-
         if (status) status.textContent = result.message || "Готово";
       } catch (error) {
         if (message) message.textContent = "Ошибка сети. Попробуйте ещё раз.";
@@ -160,7 +164,6 @@
         render();
 
         if (status) status.textContent = result.message;
-        await refresh();
       } catch (error) {
         if (status) status.textContent = "Ошибка сети. Попробуйте ещё раз.";
       } finally {
@@ -169,6 +172,6 @@
     });
   }
 
-  refresh();
+  const initialSession = refresh();
   window.YankiAuth = { refresh };
 })();

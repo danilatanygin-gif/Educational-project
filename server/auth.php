@@ -61,6 +61,15 @@ function require_csrf(array $input = []): void
     }
 }
 
+function valid_password(mixed $password): bool
+{
+    return is_string($password)
+        && strlen($password) <= 72
+        && !str_contains($password, "\0")
+        && mb_check_encoding($password, 'UTF-8')
+        && mb_strlen($password, 'UTF-8') >= 12;
+}
+
 function current_user(): ?array
 {
     return isset($_SESSION['user']) && is_array($_SESSION['user'])
