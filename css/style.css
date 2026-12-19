@@ -1,32 +1,34 @@
 /*Подключение normalize.css для единых стилей во всех браузерах*/
-@import './normalize.css';
+@import "./normalize.css";
 /*Подключение стилей для базовых элементов*/
-@import './base.css';
+@import "./base.css";
 /*Подключение стилей для шрифтов*/
-@import './fonts.css';
+@import "./fonts.css";
 /*Подключение стилей для блока burger*/
-@import './burger.css';
+@import "./burger.css";
 /*Подключение стилей для блока nav*/
-@import './nav.css';
+@import "./nav.css";
 /*Подключение стилей для блока switcher*/
-@import './switcher.css';
+@import "./switcher.css";
 /*Подключение стилей для блока search-input*/
-@import './search.css';
+@import "./search.css";
 /*Подключение стилей для header*/
-@import './header.css';
+@import "./header.css";
 /*Подключаем стилей main*/
-@import './main.css';
+@import "./main.css";
 /*Подключение стилей для блока hero*/
-@import './hero.css';
+@import "./hero.css";
 /*Подключение стилей для блока carousel*/
-@import './carousel.css';
+@import "./carousel.css";
 /*Подключение стилей для блока categories*/
-@import './categories.css';
+@import "./categories.css";
 /*Подключение стилей для блока mailing*/
-@import './mailing.css';
+@import "./mailing.css";
 /*Подключение стилей для блока footer*/
-@import './footer.css';
+@import "./footer.css";
 /*Подключение стилей для блока icon-link*/
-@import './icon-link.css';
+@import "./icon-link.css";
 /*Подключение стилей для блока scroll-top*/
-@import './scroll-top.css';
+@import "./scroll-top.css";
+/*Подключение стилей для блока auth*/
+@import "./auth.css";

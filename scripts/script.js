@@ -44,6 +44,7 @@ const handleScrollTop = () => {
 
 const CATEGORIES_URL = "./api/categories.php";
 const SUBSCRIBE_URL = "./api/subscribe.php";
+const SESSION_URL = "./api/session.php";
 
 const fetchCategories = async () => {
   const response = await fetch(CATEGORIES_URL);
@@ -120,6 +121,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const getInput = (fieldName) => form.querySelector(`[name="${fieldName}"]`);
   const serverRejected = new Set();
+
+  const showGuestLoginPrompt = () => {
+    if (!messageEl) return;
+    messageEl.textContent = "";
+    const text = document.createTextNode("Чтобы оформить подписку, ");
+    const link = document.createElement("a");
+    link.className = "mailing__link";
+    link.href = "account.html";
+    link.textContent = "войдите в личный кабинет";
+    const dot = document.createTextNode(".");
+    messageEl.append(text, link, dot);
+    messageEl.style.color = "#d32f2f";
+  };
 
   const getMessage = (input) => {
     const v = input.validity;
@@ -259,9 +273,37 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     try {
-      const response = await fetch("./api/subscribe.php", {
+      const sessionResponse = await fetch(SESSION_URL, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+
+      if (!sessionResponse.ok) {
+        if (messageEl) {
+          messageEl.textContent =
+            "Не удалось проверить сессию. Попробуйте позже.";
+          messageEl.style.color = "#d32f2f";
+        }
+        return;
+      }
+
+      const session = await sessionResponse.json();
+
+      if (!session.authenticated || !session.csrf_token) {
+        showGuestLoginPrompt();
+        return;
+      }
+
+      const response = await fetch(SUBSCRIBE_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": session.csrf_token,
+          Accept: "application/json",
+        },
         body: JSON.stringify(data),
       });
 
@@ -269,6 +311,11 @@ document.addEventListener("DOMContentLoaded", () => {
       let result = {};
       if (contentType && contentType.includes("application/json")) {
         result = await response.json();
+      }
+
+      if (response.status === 401) {
+        showGuestLoginPrompt();
+        return;
       }
 
       if (response.status === 422 && result.errors) {
